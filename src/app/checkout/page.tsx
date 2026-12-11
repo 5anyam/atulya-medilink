@@ -241,7 +241,7 @@ export default function Checkout() {
     setCouponMsg('');
   }
 
-  const [form, setForm] = useState({ name: '', phone: '', address: '' });
+  const [form, setForm] = useState({ name: '', phone: '', address: '', pincode: '' });
   const [errors, setErrors] = useState<Partial<typeof form>>({});
   const [loading, setLoading] = useState(false);
   const [rzpLoaded, setRzpLoaded] = useState(false);
@@ -280,7 +280,9 @@ export default function Checkout() {
     if (!form.phone.trim()) e.phone = 'Phone number is required';
     else if (!/^[6-9]\d{9}$/.test(form.phone.trim())) e.phone = 'Enter a valid 10-digit Indian mobile number';
     if (!form.address.trim()) e.address = 'Delivery address is required';
-    else if (form.address.trim().length < 20) e.address = 'Please enter your complete address (include city, state & pincode)';
+    else if (form.address.trim().length < 20) e.address = 'Please enter your complete address (include city & state)';
+    if (!form.pincode.trim()) e.pincode = 'Pincode is required';
+    else if (!/^[1-9]\d{5}$/.test(form.pincode.trim())) e.pincode = 'Enter a valid 6-digit pincode';
     setErrors(e);
     return Object.keys(e).length === 0;
   }
@@ -307,7 +309,7 @@ export default function Checkout() {
         address_1: form.address.trim(),
         city: '',
         state: '',
-        postcode: '',
+        postcode: form.pincode.trim(),
         country: 'IN',
         email: `${form.phone.trim()}@orders.atulyamedilink.in`,
         phone: form.phone.trim(),
@@ -318,7 +320,7 @@ export default function Checkout() {
         address_1: form.address.trim(),
         city: '',
         state: '',
-        postcode: '',
+        postcode: form.pincode.trim(),
         country: 'IN',
       },
       line_items: items.map((item) => {
@@ -345,11 +347,12 @@ export default function Checkout() {
         ...(gst > 0 ? [{ name: `GST (${gstRate}%)`, total: gst.toFixed(2), tax_status: 'none' }] : []),
         ...(discount > 0 && coupon ? [{ name: `Coupon (${coupon.code})`, total: (-discount).toFixed(2), tax_status: 'none' }] : []),
       ],
-      customer_note: `Name: ${form.name}\nPhone: ${form.phone}\nAddress: ${form.address}`,
+      customer_note: `Name: ${form.name}\nPhone: ${form.phone}\nAddress: ${form.address}\nPincode: ${form.pincode}`,
       meta_data: [
         { key: 'customer_name', value: form.name.trim() },
         { key: 'customer_phone', value: form.phone.trim() },
         { key: 'delivery_address', value: form.address.trim() },
+        { key: 'delivery_pincode', value: form.pincode.trim() },
         ...(coupon ? [{ key: 'coupon_code', value: coupon.code }] : []),
       ],
     };
@@ -515,11 +518,25 @@ export default function Checkout() {
                       value={form.address}
                       onChange={(e) => { setForm((f) => ({ ...f, address: e.target.value })); if (errors.address) setErrors((er) => ({ ...er, address: undefined })); }}
                       rows={4}
-                      placeholder="House/Flat No., Street, Area, Landmark, City, State, Pincode"
+                      placeholder="House/Flat No., Street, Area, Landmark, City, State"
                       style={{ width: '100%', padding: '12px 16px', border: `2.5px solid ${errors.address ? '#d95f1a' : '#0f1117'}`, background: errors.address ? '#f0fdf9' : '#faf7f2', color: '#0f1117', fontSize: 13, outline: 'none', fontFamily: 'inherit', resize: 'none', boxSizing: 'border-box' }}
                     />
                     {errors.address && <p style={{ color: '#d95f1a', fontSize: 10, marginTop: 6, fontWeight: 600 }}>{errors.address}</p>}
-                    <p style={{ fontSize: 10, color: 'rgba(15,17,23,0.4)', marginTop: 6, letterSpacing: '0.04em' }}>Include city, state and pincode for accurate delivery</p>
+                    <p style={{ fontSize: 10, color: 'rgba(15,17,23,0.4)', marginTop: 6, letterSpacing: '0.04em' }}>Include city and state for accurate delivery</p>
+                  </div>
+
+                  {/* Pincode */}
+                  <div style={{ marginBottom: 28 }}>
+                    <label style={{ display: 'block', fontSize: 9, fontWeight: 700, letterSpacing: '0.2em', textTransform: 'uppercase', color: '#0f1117', marginBottom: 8 }}>Pincode *</label>
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      value={form.pincode}
+                      onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setForm((f) => ({ ...f, pincode: v })); if (errors.pincode) setErrors((er) => ({ ...er, pincode: undefined })); }}
+                      placeholder="6-digit pincode"
+                      style={{ width: '100%', padding: '12px 16px', border: `2.5px solid ${errors.pincode ? '#d95f1a' : '#0f1117'}`, background: errors.pincode ? '#f0fdf9' : '#faf7f2', color: '#0f1117', fontSize: 13, outline: 'none', fontFamily: 'inherit', boxSizing: 'border-box' }}
+                    />
+                    {errors.pincode && <p style={{ color: '#d95f1a', fontSize: 10, marginTop: 6, fontWeight: 600 }}>{errors.pincode}</p>}
                   </div>
 
                   {/* Coupon code */}
