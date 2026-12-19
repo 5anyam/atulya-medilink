@@ -3,6 +3,7 @@
 import React, { useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
+import { trackFbEvent, toAmount } from "../../../../lib/fb-track";
 
 function SuccessContent() {
   const router = useRouter();
@@ -12,6 +13,31 @@ function SuccessContent() {
   const paymentId = searchParams.get('paymentId');
   const total = searchParams.get('total');
   const method = searchParams.get('method');
+
+  // Meta Pixel Purchase — fires once per order with the exact order amount
+  useEffect(() => {
+    if (!orderId) return;
+    const orderTotal = toAmount(total);
+    const key = `fb_purchase_tracked_${orderId}`;
+    try {
+      if (orderId !== 'N/A' && localStorage.getItem(key)) return; // refresh / revisit: don't double count
+    } catch { /* storage blocked — still fire */ }
+
+    trackFbEvent(
+      'Purchase',
+      {
+        value: Number(orderTotal), // exact order amount e.g. 429
+        currency: 'INR',
+        content_type: 'product',
+        order_id: orderId,
+      },
+      `purchase_${orderId}`
+    );
+
+    try {
+      if (orderId !== 'N/A') localStorage.setItem(key, '1');
+    } catch { /* ignore */ }
+  }, [orderId, total]);
 
   useEffect(() => {
     // Prevent back button

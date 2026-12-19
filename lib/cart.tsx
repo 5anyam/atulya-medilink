@@ -2,6 +2,7 @@
 import React, { useContext, createContext, useReducer, useEffect } from "react";
 
 import type { CartOffer } from './offers';
+import { trackFbEvent, toAmount } from './fb-track';
 
 export type Product = {
   id: number;
@@ -99,7 +100,18 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     localStorage.setItem("cart", JSON.stringify(state.items));
   }, [state.items]);
 
-  const addToCart = (product: Product) => dispatch({ type: "add", product });
+  const addToCart = (product: Product) => {
+    dispatch({ type: "add", product });
+    // Meta Pixel AddToCart with the real product price (was going as 0.00)
+    trackFbEvent('AddToCart', {
+      content_ids: [String(product.id)],
+      content_name: product.name,
+      content_type: 'product',
+      value: toAmount(product.price),
+      currency: 'INR',
+      num_items: 1,
+    });
+  };
   const removeFromCart = (id: number) => dispatch({ type: "remove", id });
   const increment = (id: number) => dispatch({ type: "increment", id });
   const decrement = (id: number) => dispatch({ type: "decrement", id });

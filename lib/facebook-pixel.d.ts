@@ -1,7 +1,7 @@
 // types/facebook-pixel.d.ts
 declare global {
     interface Window {
-      fbq: (action: string, eventName: string, parameters?: Record<string, unknown>) => void;
+      fbq: (action: string, eventName: string, parameters?: Record<string, unknown>, options?: { eventID?: string }) => void;
       _fbq?: (action: string, eventName: string, parameters?: Record<string, unknown>) => void;
       gtag: (command: string, ...args: unknown[]) => void;
       dataLayer: unknown[];
